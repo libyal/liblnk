@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "data_block data_string distributed_link_tracker_properties error file_header io_handle known_folder_location link_target_identifier location_information notify special_folder_location"
+$LibraryTests = "data_block data_string distributed_link_tracker_properties distributed_link_tracking_data_block error file file_header io_handle known_folder_location link_target_identifier location_information notify special_folder_location strings_data_block support"
 $LibraryTestsWithInput = "file support"
 $OptionSets = "" -split " "
 

@@ -40,6 +40,7 @@ check_PROGRAMS = \
 	lnk_test_data_block \
 	lnk_test_data_string \
 	lnk_test_distributed_link_tracker_properties \
+	lnk_test_distributed_link_tracking_data_block \
 	lnk_test_error \
 	lnk_test_file \
 	lnk_test_file_header \
@@ -49,6 +50,7 @@ check_PROGRAMS = \
 	lnk_test_location_information \
 	lnk_test_notify \
 	lnk_test_special_folder_location \
+	lnk_test_strings_data_block \
 	lnk_test_support \
 	lnk_test_tools_info_handle \
 	lnk_test_tools_output \
@@ -108,6 +110,18 @@ lnk_test_distributed_link_tracker_properties_SOURCES = \
 	lnk_test_unused.h
 
 lnk_test_distributed_link_tracker_properties_LDADD = \
+	../liblnk/liblnk.la \
+	@LIBCERROR_LIBADD@
+
+lnk_test_distributed_link_tracking_data_block_SOURCES = \
+	lnk_test_distributed_link_tracking_data_block.c \
+	lnk_test_libcerror.h \
+	lnk_test_liblnk.h \
+	lnk_test_macros.h \
+	lnk_test_memory.c lnk_test_memory.h \
+	lnk_test_unused.h
+
+lnk_test_distributed_link_tracking_data_block_LDADD = \
 	../liblnk/liblnk.la \
 	@LIBCERROR_LIBADD@
 
@@ -194,6 +208,8 @@ lnk_test_known_folder_location_LDADD = \
 	@LIBCERROR_LIBADD@
 
 lnk_test_link_target_identifier_SOURCES = \
+	lnk_test_functions.c lnk_test_functions.h \
+	lnk_test_libbfio.h \
 	lnk_test_libcerror.h \
 	lnk_test_liblnk.h \
 	lnk_test_link_target_identifier.c \
@@ -202,10 +218,20 @@ lnk_test_link_target_identifier_SOURCES = \
 	lnk_test_unused.h
 
 lnk_test_link_target_identifier_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../liblnk/liblnk.la \
 	@LIBCERROR_LIBADD@
 
 lnk_test_location_information_SOURCES = \
+	lnk_test_functions.c lnk_test_functions.h \
+	lnk_test_libbfio.h \
 	lnk_test_libcerror.h \
 	lnk_test_liblnk.h \
 	lnk_test_location_information.c \
@@ -214,6 +240,14 @@ lnk_test_location_information_SOURCES = \
 	lnk_test_unused.h
 
 lnk_test_location_information_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../liblnk/liblnk.la \
 	@LIBCERROR_LIBADD@
 
@@ -237,6 +271,18 @@ lnk_test_special_folder_location_SOURCES = \
 	lnk_test_unused.h
 
 lnk_test_special_folder_location_LDADD = \
+	../liblnk/liblnk.la \
+	@LIBCERROR_LIBADD@
+
+lnk_test_strings_data_block_SOURCES = \
+	lnk_test_libcerror.h \
+	lnk_test_liblnk.h \
+	lnk_test_macros.h \
+	lnk_test_memory.c lnk_test_memory.h \
+	lnk_test_strings_data_block.c \
+	lnk_test_unused.h
+
+lnk_test_strings_data_block_LDADD = \
 	../liblnk/liblnk.la \
 	@LIBCERROR_LIBADD@
 

@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -287,18 +289,168 @@ on_error:
 	return( 0 );
 }
 
+/* Failing value free helper for testing liblnk_internal_data_block_free
+ * Returns -1
+ */
+int lnk_test_data_block_failing_free_value(
+     intptr_t **value,
+     libcerror_error_t **error )
+{
+	LNK_TEST_UNREFERENCED_PARAMETER( value )
+	LNK_TEST_UNREFERENCED_PARAMETER( error )
+
+	return( -1 );
+}
+
+/* Succeeding value free helper for testing liblnk_internal_data_block_free
+ * Returns 1
+ */
+int lnk_test_data_block_succeeding_free_value(
+     intptr_t **value,
+     libcerror_error_t **error )
+{
+	LNK_TEST_UNREFERENCED_PARAMETER( error )
+
+	if( value != NULL )
+	{
+		*value = NULL;
+	}
+	return( 1 );
+}
+
 /* Tests the liblnk_data_block_free function
  * Returns 1 if successful or 0 if not
  */
 int lnk_test_data_block_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error              = NULL;
+	liblnk_data_block_t *data_block       = NULL;
+	liblnk_data_block_t *saved_data_block = NULL;
+	int dummy_value                       = 0;
+	int result                            = 0;
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_block_initialize(
+	          &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	saved_data_block = data_block;
+
+	result = liblnk_data_block_free(
+	          &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test liblnk_internal_data_block_free with value and succeeding free_value
+	 */
+	( (liblnk_internal_data_block_t *) saved_data_block )->value      = (intptr_t *) &dummy_value;
+	( (liblnk_internal_data_block_t *) saved_data_block )->free_value = &lnk_test_data_block_succeeding_free_value;
+
+	result = liblnk_internal_data_block_free(
+	          (liblnk_internal_data_block_t **) &saved_data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "saved_data_block",
+	 saved_data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test liblnk_internal_data_block_free with failing free_value
+	 */
+	result = liblnk_data_block_initialize(
+	          &saved_data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "saved_data_block",
+	 saved_data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	( (liblnk_internal_data_block_t *) saved_data_block )->value      = (intptr_t *) &dummy_value;
+	( (liblnk_internal_data_block_t *) saved_data_block )->free_value = &lnk_test_data_block_failing_free_value;
+
+	result = liblnk_internal_data_block_free(
+	          (liblnk_internal_data_block_t **) &saved_data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "saved_data_block",
+	 saved_data_block );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
 
 	/* Test error cases
 	 */
 	result = liblnk_data_block_free(
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_internal_data_block_free(
 	          NULL,
 	          &error );
 
@@ -321,6 +473,150 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( saved_data_block != NULL )
+	{
+		liblnk_internal_data_block_free(
+		 (liblnk_internal_data_block_t **) &saved_data_block,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_block_set_data function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_block_set_data(
+     void )
+{
+	libcerror_error_t *error        = NULL;
+	liblnk_data_block_t *data_block = NULL;
+	int result                      = 0;
+
+	/* Initialize test
+	 */
+	result = liblnk_data_block_initialize(
+	          &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_block_set_data(
+	          data_block,
+	          &( lnk_test_data_block_data1[ 4 ] ),
+	          16,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_block_set_data(
+	          NULL,
+	          lnk_test_data_block_data1,
+	          16,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_set_data(
+	          data_block,
+	          NULL,
+	          16,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_set_data(
+	          data_block,
+	          lnk_test_data_block_data1,
+	          (size_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = liblnk_internal_data_block_free(
+	          (liblnk_internal_data_block_t **) &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_block != NULL )
+	{
+		liblnk_internal_data_block_free(
+		 (liblnk_internal_data_block_t **) &data_block,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -487,6 +783,8 @@ on_error:
 int lnk_test_data_block_read_file_io_handle(
      void )
 {
+	uint8_t small_data[ 8 ];
+
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
 	liblnk_data_block_t *data_block  = NULL;
@@ -775,6 +1073,234 @@ int lnk_test_data_block_read_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test terminal block (size == 0)
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 small_data,
+	 0UL );
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          small_data,
+	          4,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_block_read_file_io_handle(
+	          data_block,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where block size is smaller than 4
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 small_data,
+	 2UL );
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          small_data,
+	          4,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_block_read_file_io_handle(
+	          data_block,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where block size exceeds file size
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 small_data,
+	 8192UL );
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          small_data,
+	          8,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_block_read_file_io_handle(
+	          data_block,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where block data size is smaller than 4
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 small_data,
+	 6UL );
+
+	small_data[ 4 ] = 0x01;
+	small_data[ 5 ] = 0x02;
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          small_data,
+	          6,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_block_read_file_io_handle(
+	          data_block,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Clean up
 	 */
 	result = liblnk_internal_data_block_free(
@@ -819,6 +1345,12 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
 	if( data_block != NULL )
 	{
 		liblnk_internal_data_block_free(
@@ -830,6 +1362,427 @@ on_error:
 		liblnk_io_handle_free(
 		 &io_handle,
 		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_internal_data_block_get_size function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_internal_data_block_get_size(
+     liblnk_data_block_t *data_block )
+{
+	libcerror_error_t *error = NULL;
+	uint32_t size            = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = liblnk_internal_data_block_get_size(
+	          (liblnk_internal_data_block_t *) data_block,
+	          &size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_UINT32(
+	 "size",
+	 size,
+	 (uint32_t) 788 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_internal_data_block_get_size(
+	          NULL,
+	          &size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_internal_data_block_get_size(
+	          (liblnk_internal_data_block_t *) data_block,
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_block_get_signature function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_block_get_signature(
+     liblnk_data_block_t *data_block )
+{
+	libcerror_error_t *error = NULL;
+	uint32_t signature       = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_block_get_signature(
+	          data_block,
+	          &signature,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_UINT32(
+	 "signature",
+	 signature,
+	 (uint32_t) 0xa0000001UL );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_block_get_signature(
+	          NULL,
+	          &signature,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_get_signature(
+	          data_block,
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 2;
+
+	result = liblnk_data_block_get_signature(
+	          data_block,
+	          &signature,
+	          &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 784;
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_block_get_data_size function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_block_get_data_size(
+     liblnk_data_block_t *data_block )
+{
+	libcerror_error_t *error = NULL;
+	size_t data_size         = 0;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_block_get_data_size(
+	          data_block,
+	          &data_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "data_size",
+	 data_size,
+	 (size_t) 780 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_block_get_data_size(
+	          NULL,
+	          &data_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_get_data_size(
+	          data_block,
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 2;
+
+	result = liblnk_data_block_get_data_size(
+	          data_block,
+	          &data_size,
+	          &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 784;
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_block_copy_data function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_block_copy_data(
+     liblnk_data_block_t *data_block )
+{
+	uint8_t data[ 784 ];
+
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_block_copy_data(
+	          data_block,
+	          data,
+	          780,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          data,
+	          &( lnk_test_data_block_data1[ 8 ] ),
+	          780 );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_block_copy_data(
+	          NULL,
+	          data,
+	          780,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_copy_data(
+	          data_block,
+	          NULL,
+	          780,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_copy_data(
+	          data_block,
+	          data,
+	          16,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_block_copy_data(
+	          data_block,
+	          data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 2;
+
+	result = liblnk_data_block_copy_data(
+	          data_block,
+	          data,
+	          780,
+	          &error );
+
+	( (liblnk_internal_data_block_t *) data_block )->data_size = 784;
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	return( 0 );
 }
@@ -848,6 +1801,14 @@ int main(
      char * const argv[] LNK_TEST_ATTRIBUTE_UNUSED )
 #endif
 {
+#if defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT )
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	liblnk_data_block_t *data_block  = NULL;
+	liblnk_io_handle_t *io_handle    = NULL;
+	int result                       = 0;
+#endif
+
 	LNK_TEST_UNREFERENCED_PARAMETER( argc )
 	LNK_TEST_UNREFERENCED_PARAMETER( argv )
 
@@ -862,12 +1823,164 @@ int main(
 	 lnk_test_data_block_free );
 
 	LNK_TEST_RUN(
+	 "liblnk_data_block_set_data",
+	 lnk_test_data_block_set_data );
+
+	LNK_TEST_RUN(
 	 "liblnk_data_block_read_data",
 	 lnk_test_data_block_read_data );
 
 	LNK_TEST_RUN(
 	 "liblnk_data_block_read_file_io_handle",
 	 lnk_test_data_block_read_file_io_handle );
+
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+
+	/* Initialize data_block for tests
+	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	io_handle->file_size = 4096;
+
+	result = liblnk_data_block_initialize(
+	          &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_data_block_data1,
+	          788,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_block_read_file_io_handle(
+	          data_block,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Run tests
+	 */
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_internal_data_block_get_size",
+	 lnk_test_internal_data_block_get_size,
+	 data_block );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_block_get_signature",
+	 lnk_test_data_block_get_signature,
+	 data_block );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_block_get_data_size",
+	 lnk_test_data_block_get_data_size,
+	 data_block );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_block_copy_data",
+	 lnk_test_data_block_copy_data,
+	 data_block );
+
+	/* Clean up
+	 */
+	result = liblnk_internal_data_block_free(
+	          (liblnk_internal_data_block_t **) &data_block,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "data_block",
+	 data_block );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
 #endif /* defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT ) */
 
@@ -876,6 +1989,32 @@ int main(
 #if defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT )
 
 on_error:
+#if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( data_block != NULL )
+	{
+		liblnk_internal_data_block_free(
+		 (liblnk_internal_data_block_t **) &data_block,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+#endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
 	return( EXIT_FAILURE );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT ) */

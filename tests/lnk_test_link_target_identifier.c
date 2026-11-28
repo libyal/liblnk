@@ -27,13 +27,22 @@
 #include <stdlib.h>
 #endif
 
+#include "lnk_test_functions.h"
+#include "lnk_test_libbfio.h"
 #include "lnk_test_libcerror.h"
 #include "lnk_test_liblnk.h"
 #include "lnk_test_macros.h"
 #include "lnk_test_memory.h"
 #include "lnk_test_unused.h"
 
+#include "../liblnk/liblnk_io_handle.h"
 #include "../liblnk/liblnk_link_target_identifier.h"
+
+uint8_t lnk_test_link_target_identifier_data1[ 8 ] = {
+	0x06, 0x00, 0x04, 0x00, 0x1f, 0x50, 0x00, 0x00 };
+
+uint8_t lnk_test_link_target_identifier_empty_data[ 2 ] = {
+	0x00, 0x00 };
 
 #if defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT )
 
@@ -133,8 +142,6 @@ int lnk_test_link_target_identifier_initialize(
 	     test_number < number_of_malloc_fail_tests;
 	     test_number++ )
 	{
-		/* Test liblnk_link_target_identifier_initialize with malloc failing
-		 */
 		lnk_test_malloc_attempts_before_fail = test_number;
 
 		result = liblnk_link_target_identifier_initialize(
@@ -175,8 +182,6 @@ int lnk_test_link_target_identifier_initialize(
 	     test_number < number_of_memset_fail_tests;
 	     test_number++ )
 	{
-		/* Test liblnk_link_target_identifier_initialize with memset failing
-		 */
 		lnk_test_memset_attempts_before_fail = test_number;
 
 		result = liblnk_link_target_identifier_initialize(
@@ -276,12 +281,32 @@ on_error:
 int lnk_test_link_target_identifier_read(
      void )
 {
+	libbfio_handle_t *file_io_handle                        = NULL;
 	libcerror_error_t *error                                = NULL;
+	liblnk_io_handle_t *io_handle                           = NULL;
 	liblnk_link_target_identifier_t *link_target_identifier = NULL;
+	ssize_t read_count                                      = 0;
 	int result                                              = 0;
 
 	/* Initialize test
 	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = liblnk_link_target_identifier_initialize(
 	          &link_target_identifier,
 	          &error );
@@ -299,38 +324,56 @@ int lnk_test_link_target_identifier_read(
 	 "error",
 	 error );
 
-	/* Test error cases
+	/* Test regular cases
 	 */
-	result = liblnk_link_target_identifier_read(
-	          NULL,
-	          NULL,
-	          NULL,
-	          0,
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_link_target_identifier_data1,
+	          8,
 	          &error );
 
 	LNK_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 1 );
 
 	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	libcerror_error_free(
-	 &error );
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              file_io_handle,
+	              0,
+	              &error );
 
-	result = liblnk_link_target_identifier_read(
-	          link_target_identifier,
-	          NULL,
-	          NULL,
-	          0,
-	          &error );
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 8 );
 
-	LNK_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 -1 );
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where data is already set
+	 */
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              file_io_handle,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
 
 	LNK_TEST_ASSERT_IS_NOT_NULL(
 	 "error",
@@ -358,6 +401,287 @@ int lnk_test_link_target_identifier_read(
 	 "error",
 	 error );
 
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test zero-size link target identifier
+	 */
+	result = liblnk_link_target_identifier_initialize(
+	          &link_target_identifier,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "link_target_identifier",
+	 link_target_identifier );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_link_target_identifier_empty_data,
+	          2,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              file_io_handle,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 2 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	read_count = liblnk_link_target_identifier_read(
+	              NULL,
+	              io_handle,
+	              NULL,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              NULL,
+	              NULL,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              NULL,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where size data is truncated
+	 */
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_link_target_identifier_data1,
+	          1,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              file_io_handle,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where payload data is truncated
+	 */
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_link_target_identifier_data1,
+	          4,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	read_count = liblnk_link_target_identifier_read(
+	              link_target_identifier,
+	              io_handle,
+	              file_io_handle,
+	              0,
+	              &error );
+
+	LNK_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up
+	 */
+	result = liblnk_link_target_identifier_free(
+	          &link_target_identifier,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "link_target_identifier",
+	 link_target_identifier );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -366,10 +690,22 @@ on_error:
 		libcerror_error_free(
 		 &error );
 	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
 	if( link_target_identifier != NULL )
 	{
 		liblnk_link_target_identifier_free(
 		 &link_target_identifier,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
 		 NULL );
 	}
 	return( 0 );
@@ -410,7 +746,11 @@ int main(
 
 	return( EXIT_SUCCESS );
 
+#if defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT )
+
 on_error:
 	return( EXIT_FAILURE );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT ) */
 }
 

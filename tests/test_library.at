@@ -33,7 +33,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_LIBRARY_TESTS],
-  [data_block data_string distributed_link_tracker_properties error file_header io_handle known_folder_location link_target_identifier location_information notify special_folder_location])
+  [data_block data_string distributed_link_tracker_properties distributed_link_tracking_data_block error file file_header io_handle known_folder_location link_target_identifier location_information notify special_folder_location strings_data_block support])
 
 RUN_TEST_BINARIES_WITH_INPUT(
   [SKIP_LIBRARY_TESTS],

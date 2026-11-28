@@ -454,11 +454,16 @@ int lnk_test_check_file_signature_file_io_handle(
      const system_character_t *source )
 {
 	uint8_t empty_block[ 8192 ];
+	uint8_t signature_data[ 20 ] = {
+		0x4c, 0x00, 0x00, 0x00, 0x01, 0x14, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc0, 0x00, 0x00, 0x00,
+		0x00, 0x00, 0x00, 0x46 };
 
+	FILE *file_stream                = NULL;
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
 	void *memset_result              = NULL;
 	size_t source_length             = 0;
+	int created_temp_file            = 0;
 	int result                       = 0;
 
 	/* Initialize test
@@ -696,6 +701,232 @@ int lnk_test_check_file_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check file signature with valid LNK signature
+	 */
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          signature_data,
+	          20,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Close handle so liblnk_check_file_signature_file_io_handle opens and closes it
+	 */
+	result = libbfio_handle_close(
+	          file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_check_file_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( source == NULL )
+	{
+		/* Test check file signature with temporary file
+		 */
+		file_stream = file_stream_open(
+		               "tmp_lnk_test_support.tmp",
+		               FILE_STREAM_BINARY_OPEN_WRITE );
+
+		LNK_TEST_ASSERT_IS_NOT_NULL(
+		 "file_stream",
+		 file_stream );
+
+		created_temp_file = 1;
+
+		file_stream_write(
+		 file_stream,
+		 signature_data,
+		 20 );
+
+		file_stream_close(
+		 file_stream );
+
+		file_stream = NULL;
+
+		result = liblnk_check_file_signature(
+		          "tmp_lnk_test_support.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LNK_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+		result = liblnk_check_file_signature_wide(
+		          L"tmp_lnk_test_support.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LNK_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+		/* Test check file signature with non-LNK file
+		 */
+		file_stream = file_stream_open(
+		               "tmp_lnk_test_support.tmp",
+		               FILE_STREAM_BINARY_OPEN_WRITE );
+
+		LNK_TEST_ASSERT_IS_NOT_NULL(
+		 "file_stream",
+		 file_stream );
+
+		file_stream_write(
+		 file_stream,
+		 empty_block,
+		 20 );
+
+		file_stream_close(
+		 file_stream );
+
+		file_stream = NULL;
+
+		result = liblnk_check_file_signature(
+		          "tmp_lnk_test_support.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		LNK_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+		result = liblnk_check_file_signature_wide(
+		          L"tmp_lnk_test_support.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		LNK_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+
+		remove(
+		 "tmp_lnk_test_support.tmp" );
+
+		created_temp_file = 0;
+
+		/* Test check file signature with non-existent file
+		 */
+		result = liblnk_check_file_signature(
+		          "tmp_lnk_test_nonexistent_file.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LNK_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#if defined( HAVE_WIDE_CHARACTER_TYPE )
+
+		result = liblnk_check_file_signature_wide(
+		          L"tmp_lnk_test_nonexistent_file.tmp",
+		          &error );
+
+		LNK_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LNK_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+#endif /* defined( HAVE_WIDE_CHARACTER_TYPE ) */
+	}
 	return( 1 );
 
 on_error:
@@ -703,6 +934,16 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( file_stream != NULL )
+	{
+		file_stream_close(
+		 file_stream );
+	}
+	if( created_temp_file != 0 )
+	{
+		remove(
+		 "tmp_lnk_test_support.tmp" );
 	}
 	if( file_io_handle != NULL )
 	{

@@ -43,6 +43,12 @@ uint8_t lnk_test_data_string_data1[ 60 ] = {
 	0x33, 0x00, 0x32, 0x00, 0x5c, 0x00, 0x6d, 0x00, 0x73, 0x00, 0x70, 0x00, 0x61, 0x00, 0x69, 0x00,
 	0x6e, 0x00, 0x74, 0x00, 0x2e, 0x00, 0x65, 0x00, 0x78, 0x00, 0x65, 0x00 };
 
+uint8_t lnk_test_data_string_ascii_data1[ 12 ] = {
+	0x0a, 0x00, 'C', ':', '\\', 't', 'e', 's', 't', '.', 't', 'x' };
+
+uint8_t lnk_test_data_string_empty_data[ 2 ] = {
+	0x00, 0x00 };
+
 #if defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT )
 
 /* Tests the liblnk_data_string_initialize function
@@ -508,6 +514,90 @@ int lnk_test_data_string_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test error case where Unicode string size exceeds data size
+	 */
+	result = liblnk_data_string_read_data(
+	          data_string,
+	          io_handle,
+	          lnk_test_data_string_data1,
+	          10,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where ASCII string size exceeds data size
+	 */
+	io_handle->is_unicode = 0;
+
+	result = liblnk_data_string_read_data(
+	          data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          6,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test zero-length data string
+	 */
+	result = liblnk_data_string_read_data(
+	          data_string,
+	          io_handle,
+	          lnk_test_data_string_empty_data,
+	          2,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ASCII regular case
+	 */
+	result = liblnk_data_string_read_data(
+	          data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Clean up
 	 */
 	result = liblnk_data_string_free(
@@ -854,6 +944,113 @@ int lnk_test_data_string_read_file_io_handle(
 
 	libcerror_error_free(
 	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where data is truncated after size field
+	 */
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_data_string_data1,
+	          10,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_file_io_handle(
+	          data_string,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = lnk_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular ASCII case
+	 */
+	io_handle->is_unicode = 0;
+
+	result = lnk_test_open_file_io_handle(
+	          &file_io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_file_io_handle(
+	          data_string,
+	          io_handle,
+	          file_io_handle,
+	          0,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = lnk_test_close_file_io_handle(
 	          &file_io_handle,
@@ -1291,6 +1488,1398 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the liblnk_data_string_get_utf8_path_string_size function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_string_get_utf8_path_string_size(
+     liblnk_data_string_t *data_string )
+{
+	libcerror_error_t *error                = NULL;
+	liblnk_data_string_t *ascii_data_string = NULL;
+	liblnk_data_string_t *empty_data_string = NULL;
+	liblnk_io_handle_t *io_handle           = NULL;
+	size_t utf8_string_size                 = 0;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	io_handle->is_unicode = 0;
+
+	result = liblnk_data_string_initialize(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_data(
+	          ascii_data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_initialize(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf8_string_size",
+	 utf8_string_size,
+	 (size_t) 30 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf8_string_size",
+	 utf8_string_size,
+	 (size_t) 11 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ASCII regular case on liblnk_data_string_get_utf8_string_size
+	 */
+	result = liblnk_data_string_get_utf8_string_size(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf8_string_size",
+	 utf8_string_size,
+	 (size_t) 11 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          NULL,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string_size(
+	          ascii_data_string,
+	          -1,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_string_size(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_string_size(
+	          ascii_data_string,
+	          -1,
+	          &utf8_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = liblnk_data_string_free(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_free(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &empty_data_string,
+		 NULL );
+	}
+	if( ascii_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &ascii_data_string,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_string_get_utf8_path_string function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_string_get_utf8_path_string(
+     liblnk_data_string_t *data_string )
+{
+	uint8_t utf8_string[ 64 ];
+
+	libcerror_error_t *error                = NULL;
+	liblnk_data_string_t *ascii_data_string = NULL;
+	liblnk_data_string_t *empty_data_string = NULL;
+	liblnk_io_handle_t *io_handle           = NULL;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	io_handle->is_unicode = 0;
+
+	result = liblnk_data_string_initialize(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_data(
+	          ascii_data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_initialize(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_string_get_utf8_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_get_utf8_path_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ASCII regular case on liblnk_data_string_get_utf8_string
+	 */
+	result = liblnk_data_string_get_utf8_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_string_get_utf8_path_string(
+	          NULL,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          NULL,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_path_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          2,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_string(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf8_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf8_string,
+	          2,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = liblnk_data_string_free(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_free(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &empty_data_string,
+		 NULL );
+	}
+	if( ascii_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &ascii_data_string,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_string_get_utf16_path_string_size function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_string_get_utf16_path_string_size(
+     liblnk_data_string_t *data_string )
+{
+	libcerror_error_t *error                = NULL;
+	liblnk_data_string_t *ascii_data_string = NULL;
+	liblnk_data_string_t *empty_data_string = NULL;
+	liblnk_io_handle_t *io_handle           = NULL;
+	size_t utf16_string_size                = 0;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	io_handle->is_unicode = 0;
+
+	result = liblnk_data_string_initialize(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_data(
+	          ascii_data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_initialize(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 30 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 11 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ASCII regular case on liblnk_data_string_get_utf16_string_size
+	 */
+	result = liblnk_data_string_get_utf16_string_size(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_EQUAL_SIZE(
+	 "utf16_string_size",
+	 utf16_string_size,
+	 (size_t) 11 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          NULL,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          NULL,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string_size(
+	          ascii_data_string,
+	          -1,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_string_size(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_string_size(
+	          ascii_data_string,
+	          -1,
+	          &utf16_string_size,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = liblnk_data_string_free(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_free(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &empty_data_string,
+		 NULL );
+	}
+	if( ascii_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &ascii_data_string,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the liblnk_data_string_get_utf16_path_string function
+ * Returns 1 if successful or 0 if not
+ */
+int lnk_test_data_string_get_utf16_path_string(
+     liblnk_data_string_t *data_string )
+{
+	uint16_t utf16_string[ 64 ];
+
+	libcerror_error_t *error                = NULL;
+	liblnk_data_string_t *ascii_data_string = NULL;
+	liblnk_data_string_t *empty_data_string = NULL;
+	liblnk_io_handle_t *io_handle           = NULL;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = liblnk_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	io_handle->is_unicode = 0;
+
+	result = liblnk_data_string_initialize(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_read_data(
+	          ascii_data_string,
+	          io_handle,
+	          lnk_test_data_string_ascii_data1,
+	          12,
+	          0,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_initialize(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = liblnk_data_string_get_utf16_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_get_utf16_path_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test ASCII regular case on liblnk_data_string_get_utf16_string
+	 */
+	result = liblnk_data_string_get_utf16_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = liblnk_data_string_get_utf16_path_string(
+	          NULL,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          NULL,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string(
+	          data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_path_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          2,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_string(
+	          empty_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          64,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = liblnk_data_string_get_utf16_string(
+	          ascii_data_string,
+	          LIBLNK_CODEPAGE_WINDOWS_1252,
+	          utf16_string,
+	          2,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LNK_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = liblnk_data_string_free(
+	          &empty_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "empty_data_string",
+	 empty_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_data_string_free(
+	          &ascii_data_string,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "ascii_data_string",
+	 ascii_data_string );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = liblnk_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	LNK_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LNK_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &empty_data_string,
+		 NULL );
+	}
+	if( ascii_data_string != NULL )
+	{
+		liblnk_data_string_free(
+		 &ascii_data_string,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		liblnk_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBLNK_DLL_IMPORT ) */
 
 /* The main program
@@ -1410,6 +2999,26 @@ int main(
 	LNK_TEST_RUN_WITH_ARGS(
 	 "liblnk_data_string_get_utf16_string",
 	 lnk_test_data_string_get_utf16_string,
+	 data_string );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_string_get_utf8_path_string_size",
+	 lnk_test_data_string_get_utf8_path_string_size,
+	 data_string );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_string_get_utf8_path_string",
+	 lnk_test_data_string_get_utf8_path_string,
+	 data_string );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_string_get_utf16_path_string_size",
+	 lnk_test_data_string_get_utf16_path_string_size,
+	 data_string );
+
+	LNK_TEST_RUN_WITH_ARGS(
+	 "liblnk_data_string_get_utf16_path_string",
+	 lnk_test_data_string_get_utf16_path_string,
 	 data_string );
 
 	/* Clean up
